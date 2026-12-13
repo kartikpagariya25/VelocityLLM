@@ -263,27 +263,3 @@ Run Option A, open **http://localhost:9000/#/lab**, press **Run comparison**, an
 
 ---
 
-## Troubleshooting / Common Fixes
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| `RuntimeError: bootstrapping phase` on script start | vLLM uses `spawn` multiprocessing on WSL2; script lacks a main guard | Wrap execution in `if __name__ == "__main__":` |
-| `ValueError: Free memory ... less than desired GPU memory utilization` | Default `gpu_memory_utilization=0.92` too high for 8GB VRAM | Use `gpu_memory_utilization=0.80` |
-| `RuntimeError: UVA is not available` | WSL2 doesn't support Unified Virtual Addressing | `VLLM_USE_V2_MODEL_RUNNER=0` (already set in `backend.py`) |
-| `Failed to find C compiler` / `Python.h: No such file` | Missing build tools on fresh WSL2 Ubuntu | `sudo apt install build-essential python3-dev -y` |
-| `Could not find nvcc and default cuda_home doesn't exist` | FlashInfer sampler needs `nvcc` to JIT-compile | `VLLM_USE_FLASHINFER_SAMPLER=0` (already set in `backend.py`) |
-| `KV cache is needed, which is larger than available` | Model's default max context (131072) needs 4GiB+ KV cache | Use `max_model_len=4096` |
-| `pynvml.NVMLError_Unknown` on GPU utilization query | NVML's utilization query is unreliable inside WSL2 | Use `nvidia-smi` via `subprocess` (already used throughout) |
-| `No space left on device` during pip install | WSL2's `/tmp` is a small RAM-backed tmpfs | Set `TMPDIR` to a path on the real filesystem |
-| Dynamic scheduler mysteriously *slower* than static | `get_gpu_telemetry()` called `nvidia-smi` synchronously inside the async request path, blocking the event loop on every call | Poll GPU stats from a dedicated background thread instead (see `backend.py::_telemetry_loop`) |
-| Server fails with `address already in use` on restart | A previous server process didn't fully terminate | `lsof -i :8000` to find it, then `fuser -k 8000/tcp` before restarting |
-| Many requests rejected with "Predicted latency exceeds SLA target" | Default SLA target (3000ms) too tight for this model/hardware at high concurrency | Start server with `--sla-ms 8000` for realistic benchmarking |
-
----
-
-
-<div align="center">
-
-*Built as an industry-guided academic project under Dr. Viomesh.*
-
-</div>
